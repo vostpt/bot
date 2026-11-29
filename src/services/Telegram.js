@@ -27,6 +27,26 @@ const sendMessageTelegram = async (message) => {
     });
   }
 
+  if (Buffer.isBuffer(message.photo)) {
+    const form = new FormData();
+    form.set('chat_id', message.chatId);
+    for (const [key, value] of Object.entries(message.options || {})) {
+      const field = key.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+      form.set(field, typeof value === 'object' ? JSON.stringify(value) : String(value));
+    }
+    form.set('photo', new Blob([message.photo], { type: 'image/png' }), 'weather-report.png');
+
+    const response = await fetch(`https://api.telegram.org/bot${telegramKeys.key}/sendPhoto`, {
+      method: 'POST',
+      body: form,
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) {
+      throw new Error(`Telegram sendPhoto failed (${response.status}): ${result.description || response.statusText}`);
+    }
+    return;
+  }
+
   if (typeof message.photoURL !== 'undefined') {
     await tClient.sendPhoto(message.chatId, message.photoURL, { ...message.options });
 

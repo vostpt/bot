@@ -100,7 +100,7 @@ const getDailyReport = async (client) => {
 
   const tlgMessages = Object.values(reports).map((report) => ({
     chatId: telegramKeys.chat_id,
-    photoURL: report.url,
+    photo: Buffer.from(report.base64, 'base64'),
     options: { caption: report.textTlg },
   }));
   const bskyMessages = Object.values(reports).map((report) => ({
