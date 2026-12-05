@@ -106,7 +106,7 @@ describe('daily weather report end-to-end', () => {
     });
     expect(byDestination.telegram[1].payload).toMatchObject({
       chatId: '@vostpt-test',
-      photoURL: 'https://images.test/weather-mad.png',
+      photo: `<Buffer ${Buffer.byteLength('madeira report image')} bytes>`,
       options: { caption: expect.stringContaining('Madeira') },
     });
     expect(byDestination.mastodon[2].payload.text).toContain('Açores');

@@ -95,4 +95,30 @@ describe('social adapter smoke tests', () => {
     await expect(sendMessagesTelegram([])).resolves.toBeUndefined();
     expect(mockTelegramClient.sendMessage).not.toHaveBeenCalled();
   });
+
+  test('Telegram uploads report image bytes with the caption', async () => {
+    jest.resetModules();
+    const fetch = jest.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({ ok: true }),
+    });
+    const { sendMessageTelegram } = require('../../src/services/Telegram');
+    const photo = Buffer.from('current report image');
+
+    await sendMessageTelegram({
+      chatId: '123',
+      photo,
+      options: { caption: 'Daily report', disable_notification: false },
+    });
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const [url, { method, body }] = fetch.mock.calls[0];
+    expect(url).toMatch(/\/sendPhoto$/);
+    expect(method).toBe('POST');
+    expect(body.get('chat_id')).toBe('123');
+    expect(body.get('caption')).toBe('Daily report');
+    expect(body.get('disable_notification')).toBe('false');
+    expect(Buffer.from(await body.get('photo').arrayBuffer())).toEqual(photo);
+    expect(mockTelegramClient.sendPhoto).not.toHaveBeenCalled();
+  });
 });
