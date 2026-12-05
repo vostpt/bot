@@ -212,6 +212,14 @@ BSKY_PASS=
 BSKY_REPOHANDLE=
 ```
 
+Twitter/X posts can optionally replace HTTP(S) links in their text with short
+`go.vost.pt` links. Set `LINK_SHORTENER_TOKEN` to a token issued by the link
+shortener; `LINK_SHORTENER_BASE_URL` defaults to `https://go.vost.pt` and
+`LINK_SHORTENER_ENABLED=false` turns the feature off without removing the
+token. Shortening failures leave the original URL in place so the post is
+still published. Shadow previews keep the original URLs and do not create live
+short links.
+
 Some production integrations require `data/auth/vostpt-bot.json`. Shadow mode
 does not connect to Discord or publish on social networks; add only the
 credentials needed to read the upstream services you want to inspect.
