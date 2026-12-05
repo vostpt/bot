@@ -17,7 +17,9 @@ Social publishing credentials are not needed for shadow output. The optional
 
 Shadow previews log planned social posts even when `SOCIAL_POSTS_ENABLED` or
 individual network/profile switches are `false` in `.env`. Those switches still
-block live posts when running `npm start`.
+block live posts when running `npm start`. Twitter/X previews keep original URLs:
+`LINK_SHORTENER_TOKEN` is not used in shadow mode, so no live short links are
+created.
 
 ## Run a one-time preview
 

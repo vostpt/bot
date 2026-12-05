@@ -8,6 +8,9 @@ const originalTwitterEnvironment = {
   TWITTER_CONSUMER_SECRET: process.env.TWITTER_CONSUMER_SECRET,
   TWITTER_ACCESS_TOKEN_KEY: process.env.TWITTER_ACCESS_TOKEN_KEY,
   TWITTER_ACCESS_TOKEN_SECRET: process.env.TWITTER_ACCESS_TOKEN_SECRET,
+  LINK_SHORTENER_ENABLED: process.env.LINK_SHORTENER_ENABLED,
+  LINK_SHORTENER_BASE_URL: process.env.LINK_SHORTENER_BASE_URL,
+  LINK_SHORTENER_TOKEN: process.env.LINK_SHORTENER_TOKEN,
 };
 
 jest.mock('twitter-api-v2', () => ({
@@ -31,6 +34,10 @@ describe('social adapter smoke tests', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+    ['LINK_SHORTENER_ENABLED', 'LINK_SHORTENER_BASE_URL', 'LINK_SHORTENER_TOKEN'].forEach((key) => {
+      if (originalTwitterEnvironment[key] === undefined) delete process.env[key];
+      else process.env[key] = originalTwitterEnvironment[key];
+    });
   });
 
   afterAll(() => {
@@ -55,6 +62,29 @@ describe('social adapter smoke tests', () => {
       [{ text: 'first', media: undefined }],
       [{ text: 'second', media: undefined }],
     ]);
+  });
+
+  test('Twitter shortens URLs in post text before publishing', async () => {
+    jest.resetModules();
+    process.env.TWITTER_CONSUMER_KEY = 'key';
+    process.env.TWITTER_CONSUMER_SECRET = 'secret';
+    process.env.TWITTER_ACCESS_TOKEN_KEY = 'token';
+    process.env.TWITTER_ACCESS_TOKEN_SECRET = 'token-secret';
+    process.env.LINK_SHORTENER_TOKEN = 'shortener-token';
+    const fetch = jest.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({ slug: 'short1', url: 'https://example.test/report', project: 'bot' }),
+    });
+    mockTwitterClient.v2.tweet.mockResolvedValue({ data: {} });
+    const { uploadThreadTwitter } = require('../../src/services/Twitter');
+
+    await uploadThreadTwitter([{ status: 'Report: https://example.test/report.' }]);
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(mockTwitterClient.v2.tweet).toHaveBeenCalledWith({
+      text: 'Report: https://go.vost.pt/short1.',
+      media: undefined,
+    });
   });
 
   test('Twitter rejects API responses containing publication errors', async () => {
