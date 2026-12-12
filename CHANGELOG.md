@@ -26,6 +26,8 @@ Release numbers should follow [Semantic Versioning](https://semver.org/).
   test coverage.
 - English and Portuguese guides for testing, shadow mode, and workflow
   validation.
+- Optional OpenRouter chat with UTCP tools, persistent scheduled agents, and
+  opt-in OpenTelemetry export.
 
 ### Changed
 
@@ -64,6 +66,8 @@ Release numbers should follow [Semantic Versioning](https://semver.org/).
   unavailable source data.
 - Discord v14 channel lookup, message replies, attachments, and command cooldown
   handling.
+- Discord v14 startup announcements and agent administrator checks and delivery.
+  Agent channel and direct-message lookups fail independently.
 - Duplicate noticeable-earthquake notifications within the same day.
 - Social publication errors that were previously logged or swallowed are now
   surfaced to the shared workflow and alert reporting paths.

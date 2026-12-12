@@ -44,6 +44,25 @@ Para usar triggers e os comandos prefixados que ainda existem, ativa a intençã
 privilegiada Message Content na aplicação Discord. O comando Corona fica
 excluído do registo slash.
 
+## Chat, agentes e telemetria
+
+- Para ativar `!chat <pergunta>`, configura `LLM_CHAT_ENABLED=true` e
+  preenche `LLM_API_KEY` e `LLM_MODEL` com a chave e o identificador do
+  modelo do OpenRouter. As perguntas são enviadas ao fornecedor.
+- `LLM_ALLOWED_CHANNELS` aceita IDs de canais separados por vírgulas e
+  aplica-se ao chat e aos agentes. Deixa-o vazio para permitir todos os canais.
+- Para ativar `!agent` e `!agents`, aplica as migrações na base de dados
+  usada pelo bot, configura o OpenRouter e define `AGENTS_ENABLED=true`.
+  Usa `!agent --help` para consultar as opções de agendamento e `!agents`
+  para listar os agentes do servidor. Os resultados são enviados ao canal de
+  criação e por mensagem direta ao criador.
+- `LLM_CHAT_ONLY=true` ativa o chat e suspende os restantes comandos,
+  triggers, tarefas periódicas do bot e o webhook Copernicus. Os agentes
+  continuam disponíveis quando `AGENTS_ENABLED=true`. Para escrever perguntas
+  no terminal após a ligação ao Discord, define `LLM_CHAT_LOCAL_INPUT=true`.
+- Para exportar telemetria, define `OTEL_ENABLED=true` e configura
+  `OTEL_EXPORTER_OTLP_ENDPOINT` e o protocolo conforme o coletor.
+
 ## Pré-visualizar publicações em segurança
 
 Para consultar os dados atuais e imprimir as publicações que seriam feitas,

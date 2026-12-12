@@ -1,4 +1,5 @@
 const Jobs = require('../jobs');
+const { ChannelType, PermissionFlagsBits } = require('discord.js');
 const { locale } = require('../../config/locale');
 const {
   betaMode, chatOnlyMode, agentsEnabled, channels: configuredChannels,
@@ -8,21 +9,18 @@ const { sendMessageToChannel } = require('../services/Discord');
 const STARTUP_MESSAGE = 'Estou aqui';
 
 const canSend = (client, channel) => {
-  if (!channel || channel.type !== 'text') {
+  if (!channel || ![ChannelType.GuildText, ChannelType.GuildAnnouncement].includes(channel.type)) {
     return false;
   }
 
-  if (typeof channel.permissionsFor !== 'function') {
-    return true;
-  }
-
-  const permissions = channel.permissionsFor(client.user);
-
-  return !permissions || permissions.has('SEND_MESSAGES');
+  return channel.permissionsFor?.(client.user)?.has([
+    PermissionFlagsBits.ViewChannel,
+    PermissionFlagsBits.SendMessages,
+  ]) ?? false;
 };
 
 const findStartupChannel = (client) => {
-  const available = client && client.channels;
+  const available = client?.channels?.cache;
 
   if (!available || typeof available.find !== 'function') {
     return null;

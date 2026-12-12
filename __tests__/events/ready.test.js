@@ -8,12 +8,15 @@ jest.mock('../../src/services/Discord', () => ({ sendMessageToChannel: jest.fn()
 jest.mock('../../src/jobs', () => jest.fn());
 
 const { sendMessageToChannel } = require('../../src/services/Discord');
+const { ChannelType, PermissionsBitField } = require('discord.js');
 const ready = require('../../src/events/ready');
 
 const textChannel = (id, canSend = true) => ({
   id,
-  type: 'text',
-  permissionsFor: jest.fn().mockReturnValue({ has: jest.fn().mockReturnValue(canSend) }),
+  type: ChannelType.GuildText,
+  permissionsFor: jest.fn().mockReturnValue(new PermissionsBitField(
+    canSend ? ['ViewChannel', 'SendMessages'] : ['ViewChannel'],
+  )),
 });
 
 const collectionOf = (items) => ({
@@ -21,7 +24,7 @@ const collectionOf = (items) => ({
   find: fn => items.find(fn) || null,
 });
 
-const buildClient = (items) => ({ user: {}, channels: collectionOf(items) });
+const buildClient = (items) => ({ user: {}, channels: { cache: collectionOf(items) } });
 
 let logSpy;
 let warnSpy;

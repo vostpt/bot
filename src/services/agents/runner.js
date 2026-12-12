@@ -4,23 +4,17 @@ const createAgentRunner = ({
   client,
   chat = (...args) => require('../llm/orchestrator').runChat(...args),
   resolveDateRange = (...args) => require('../llm/time').resolveDateRange(...args),
+  getChannel = (...args) => require('../Discord').getChannel(...args),
   sendMessageToChannel = (...args) => require('../Discord').sendMessageToChannel(...args),
   ERROR_MESSAGE = DEFAULT_ERROR_MESSAGE,
 } = {}) => {
-  const resolveTargets = async (agent) => {
-    const channel = client && client.channels && typeof client.channels.get === 'function'
-      ? client.channels.get(agent.channelId)
-      : null;
-
-    let owner = client && client.users && typeof client.users.get === 'function'
-      ? client.users.get(agent.ownerId)
-      : null;
-
-    if (!owner && client && typeof client.fetchUser === 'function') {
-      owner = await client.fetchUser(agent.ownerId);
+  const resolveTarget = async (label, lookup) => {
+    try {
+      return await lookup();
+    } catch (error) {
+      console.error(`[agents] falha ao procurar ${label}`, error);
+      return null;
     }
-
-    return { channel, owner };
   };
 
   const deliver = async (target, label, text) => {
@@ -39,12 +33,12 @@ const createAgentRunner = ({
   };
 
   const runAgent = async (agent) => {
-    let channel = null;
-    let owner = null;
+    const [channel, owner] = await Promise.all([
+      resolveTarget('canal', () => getChannel(client, agent.channelId)),
+      resolveTarget('utilizador', () => client?.users.fetch(agent.ownerId)),
+    ]);
 
     try {
-      ({ channel, owner } = await resolveTargets(agent));
-
       const dateContext = resolveDateRange(agent.prompt);
       const result = await chat({
         question: agent.prompt,
