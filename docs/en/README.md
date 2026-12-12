@@ -62,6 +62,15 @@ and the remaining prefix commands. Corona is excluded from slash registration.
 - To export telemetry, set `OTEL_ENABLED=true` and configure
   `OTEL_EXPORTER_OTLP_ENDPOINT` and the protocol for your collector.
 
+## Shorten links on Twitter/X
+
+To shorten HTTP(S) links in post text, set `LINK_SHORTENER_TOKEN` to a token
+issued by the service. `LINK_SHORTENER_BASE_URL` requires HTTPS and defaults
+to `https://go.vost.pt`. The default timeout per distinct URL is 5000 ms
+(`LINK_SHORTENER_TIMEOUT_MS`). Disable the feature with
+`LINK_SHORTENER_ENABLED=false`. A failed request leaves the original URL in
+the post. Shadow mode keeps all original URLs.
+
 ## Preview posts safely
 
 To fetch current upstream data and print the publications that would be made,

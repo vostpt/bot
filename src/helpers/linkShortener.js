@@ -1,5 +1,6 @@
 const DEFAULT_BASE_URL = 'https://go.vost.pt';
 const DEFAULT_TIMEOUT_MS = 5000;
+const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 const SLUG_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 const TRAILING_PUNCTUATION = new Set([',', '.', ';', ':', '!', '?', ')', ']', '}', '"', "'"]);
 
@@ -22,7 +23,7 @@ const parseHttpUrl = (value) => {
 
 const normalizeBaseUrl = (value) => {
   const parsed = parseHttpUrl(value);
-  if (!parsed) return null;
+  if (parsed?.protocol !== 'https:' || parsed.username || parsed.password) return null;
 
   parsed.search = '';
   parsed.hash = '';
@@ -31,13 +32,14 @@ const normalizeBaseUrl = (value) => {
 };
 
 const readConfig = () => {
-  const timeoutMs = Number.parseInt(process.env.LINK_SHORTENER_TIMEOUT_MS || '', 10);
+  const timeoutMs = Number(process.env.LINK_SHORTENER_TIMEOUT_MS);
 
   return {
     enabled: isEnvEnabled('LINK_SHORTENER_ENABLED'),
     token: (process.env.LINK_SHORTENER_TOKEN || '').trim(),
     baseUrl: normalizeBaseUrl(process.env.LINK_SHORTENER_BASE_URL || DEFAULT_BASE_URL),
-    timeoutMs: Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : DEFAULT_TIMEOUT_MS,
+    timeoutMs: Number.isInteger(timeoutMs) && timeoutMs > 0 && timeoutMs <= MAX_TIMEOUT_MS
+      ? timeoutMs : DEFAULT_TIMEOUT_MS,
   };
 };
 
@@ -59,47 +61,47 @@ const splitTrailingPunctuation = (raw) => {
 };
 
 const shortenUrl = async (url, config) => {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), config.timeoutMs);
-
+  let response;
   try {
-    const response = await fetch(config.baseUrl, {
+    response = await global.fetch(config.baseUrl, {
       method: 'POST',
+      redirect: 'error',
       headers: {
         Authorization: `Bearer ${config.token}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ url }),
-      signal: controller.signal,
+      signal: AbortSignal.timeout(config.timeoutMs),
     });
-
-    if (!response.ok) {
-      throw new Error(`shortener returned HTTP ${response.status}`);
-    }
-
-    const result = await response.json();
-    if (!result || typeof result.slug !== 'string' || !SLUG_PATTERN.test(result.slug)) {
-      throw new Error('shortener returned an invalid slug');
-    }
-
-    return new URL(result.slug, config.baseUrl).toString();
-  } finally {
-    clearTimeout(timer);
+  } catch {
+    throw new Error('pedido ao encurtador falhou');
   }
+
+  if (!response.ok) {
+    throw new Error(`encurtador devolveu HTTP ${response.status}`);
+  }
+
+  const result = await response.json().catch(() => null);
+  if (!result || typeof result.slug !== 'string' || !SLUG_PATTERN.test(result.slug)) {
+    throw new Error('encurtador devolveu um identificador inválido');
+  }
+
+  return new URL(result.slug, config.baseUrl).toString();
 };
 
 /**
  * Replace HTTP(S) URLs in text with go.vost.pt short links.
  *
  * Missing credentials, a disabled switch, malformed URLs, and API failures all
- * leave the original text unchanged so publication is never blocked.
+ * preserve the affected URLs so publication can continue.
  *
  * @param {String} text
  * @param {Object} options
  * @param {Map} options.cache Reuse shortened URLs across a thread.
+ * @param {Function} options.requestShortLink Request a short link from the transport.
  * @returns {Promise<String>}
  */
-const shortenLinksInText = async (text, { cache } = {}) => {
+const shortenLinksInText = async (text, { cache, requestShortLink = shortenUrl } = {}) => {
   if (typeof text !== 'string' || text.length === 0) return text;
 
   const config = readConfig();
@@ -119,7 +121,7 @@ const shortenLinksInText = async (text, { cache } = {}) => {
     const parsed = parseHttpUrl(url);
 
     const host = parsed?.hostname.toLowerCase();
-    if (!parsed || host === shortenerHost || host === `www.${shortenerHost}`) {
+    if (!parsed || parsed.username || parsed.password || host === shortenerHost || host === `www.${shortenerHost}`) {
       result += text.slice(cursor, match.index + raw.length);
       cursor = match.index + raw.length;
       continue;
@@ -128,9 +130,9 @@ const shortenLinksInText = async (text, { cache } = {}) => {
     let replacement = linkCache.get(url);
     if (replacement === undefined) {
       try {
-        replacement = await shortenUrl(url, config);
+        replacement = await requestShortLink(url, config);
       } catch (error) {
-        console.warn(`[LINK-SHORTENER] Could not shorten ${url}: ${error.message}; using original URL`);
+        console.warn(`[LINK-SHORTENER] ${error.message}. A ligação original será mantida.`);
         replacement = url;
       }
       linkCache.set(url, replacement);
@@ -144,7 +146,5 @@ const shortenLinksInText = async (text, { cache } = {}) => {
 };
 
 module.exports = {
-  normalizeBaseUrl,
   shortenLinksInText,
-  shortenUrl,
 };

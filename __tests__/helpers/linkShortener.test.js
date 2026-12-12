@@ -20,7 +20,7 @@ const restoreEnvironment = () => {
 
 describe('shortenLinksInText', () => {
   beforeEach(() => {
-    restoreEnvironment();
+    Object.keys(linkShortenerEnvironment).forEach(key => delete process.env[key]);
     jest.spyOn(console, 'warn').mockImplementation(() => {});
   });
 
@@ -97,5 +97,46 @@ describe('shortenLinksInText', () => {
     await expect(shortenLinksInText('https://example.test/long/path')).resolves
       .toBe('https://go.example.test/base/xyz789');
     expect(fetch.mock.calls[0][0]).toBe('https://go.example.test/base/');
+  });
+
+  test('preserves the original text for insecure or credential-bearing endpoints', async () => {
+    process.env.LINK_SHORTENER_TOKEN = 'secret';
+    const fetch = jest.spyOn(global, 'fetch');
+    const { shortenLinksInText } = require('../../src/helpers/linkShortener');
+    const url = 'https://example.test/report';
+
+    for (const endpoint of ['http://go.example.test', 'https://user:pass@go.example.test']) {
+      process.env.LINK_SHORTENER_BASE_URL = endpoint;
+      await expect(shortenLinksInText(url)).resolves.toBe(url);
+    }
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  test('keeps a failed URL without logging its query and continues with another URL', async () => {
+    process.env.LINK_SHORTENER_TOKEN = 'secret';
+    const fetch = jest.spyOn(global, 'fetch')
+      .mockRejectedValueOnce(new Error('request for ?key=private failed'))
+      .mockResolvedValueOnce(mockResponse('second'));
+    const { shortenLinksInText } = require('../../src/helpers/linkShortener');
+
+    await expect(shortenLinksInText('https://example.test/first?key=private https://example.test/second'))
+      .resolves.toBe('https://example.test/first?key=private https://go.vost.pt/second');
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch.mock.calls[0][1].redirect).toBe('error');
+    expect(console.warn.mock.calls.flat().join(' ')).not.toContain('private');
+  });
+
+  test('supplies a deterministic timeout to the transport and rejects unsafe timeout values', async () => {
+    process.env.LINK_SHORTENER_TOKEN = 'secret';
+    process.env.LINK_SHORTENER_TIMEOUT_MS = '2147483648';
+    const requestShortLink = jest.fn().mockResolvedValue('https://go.vost.pt/abc');
+    const { shortenLinksInText } = require('../../src/helpers/linkShortener');
+
+    await shortenLinksInText('https://example.test/report', { requestShortLink });
+
+    expect(requestShortLink).toHaveBeenCalledWith(
+      'https://example.test/report',
+      expect.objectContaining({ timeoutMs: 5000 }),
+    );
   });
 });

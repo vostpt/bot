@@ -3,7 +3,6 @@ const path = require('path');
 const fs = require('fs');
 const { prefix } = require('../../config/bot');
 const { locale } = require('../../config/locale');
-const { shortenLinksInText } = require('./linkShortener');
 
 moment.locale(locale);
 
@@ -230,5 +229,4 @@ module.exports = {
   parseVostDate,
   publishAll,
   editReplyInChunks,
-  shortenLinksInText,
 };

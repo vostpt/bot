@@ -19,9 +19,8 @@ página.
 As pré-visualizações shadow registam as publicações sociais previstas mesmo
 quando `SOCIAL_POSTS_ENABLED` ou os interruptores de rede/perfil estão a
 `false` no `.env`. Esses interruptores continuam a bloquear publicações reais
-ao executar `npm start`. Nas pré-visualizações do Twitter/X os URLs originais
-são mantidos: `LINK_SHORTENER_TOKEN` não é usado em modo shadow, pelo que não
-são criados links curtos reais.
+ao executar `npm start`. Nas pré-visualizações do Twitter/X, o bot mantém
+as ligações originais e dispensa os pedidos ao encurtador.
 
 ## Pré-visualização única
 
