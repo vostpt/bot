@@ -63,6 +63,16 @@ excluído do registo slash.
 - Para exportar telemetria, define `OTEL_ENABLED=true` e configura
   `OTEL_EXPORTER_OTLP_ENDPOINT` e o protocolo conforme o coletor.
 
+## Encurtar ligações no Twitter/X
+
+Para encurtar as ligações HTTP e HTTPS no texto das publicações, configura
+`LINK_SHORTENER_TOKEN` com um token do serviço. O endereço base
+`LINK_SHORTENER_BASE_URL` usa HTTPS e tem o valor predefinido
+`https://go.vost.pt`. O limite de espera por ligação distinta é de 5000 ms
+(`LINK_SHORTENER_TIMEOUT_MS`). Define `LINK_SHORTENER_ENABLED=false` para
+desativar a funcionalidade. Em caso de falha, a publicação mantém a ligação
+original. O modo shadow mantém todas as ligações originais.
+
 ## Pré-visualizar publicações em segurança
 
 Para consultar os dados atuais e imprimir as publicações que seriam feitas,

@@ -8,6 +8,10 @@ const originalTwitterEnvironment = {
   TWITTER_CONSUMER_SECRET: process.env.TWITTER_CONSUMER_SECRET,
   TWITTER_ACCESS_TOKEN_KEY: process.env.TWITTER_ACCESS_TOKEN_KEY,
   TWITTER_ACCESS_TOKEN_SECRET: process.env.TWITTER_ACCESS_TOKEN_SECRET,
+  PUBLISH_MODE: process.env.PUBLISH_MODE,
+  LINK_SHORTENER_ENABLED: process.env.LINK_SHORTENER_ENABLED,
+  LINK_SHORTENER_BASE_URL: process.env.LINK_SHORTENER_BASE_URL,
+  LINK_SHORTENER_TOKEN: process.env.LINK_SHORTENER_TOKEN,
 };
 
 jest.mock('twitter-api-v2', () => ({
@@ -27,10 +31,18 @@ jest.mock('messaging-api-telegram', () => ({
 describe('social adapter smoke tests', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    process.env.PUBLISH_MODE = 'live';
+    delete process.env.LINK_SHORTENER_ENABLED;
+    delete process.env.LINK_SHORTENER_BASE_URL;
+    delete process.env.LINK_SHORTENER_TOKEN;
   });
 
   afterEach(() => {
     jest.restoreAllMocks();
+    ['PUBLISH_MODE', 'LINK_SHORTENER_ENABLED', 'LINK_SHORTENER_BASE_URL', 'LINK_SHORTENER_TOKEN'].forEach((key) => {
+      if (originalTwitterEnvironment[key] === undefined) delete process.env[key];
+      else process.env[key] = originalTwitterEnvironment[key];
+    });
   });
 
   afterAll(() => {
@@ -55,6 +67,64 @@ describe('social adapter smoke tests', () => {
       [{ text: 'first', media: undefined }],
       [{ text: 'second', media: undefined }],
     ]);
+  });
+
+  test('Twitter shortens URLs in post text before publishing', async () => {
+    jest.resetModules();
+    process.env.TWITTER_CONSUMER_KEY = 'key';
+    process.env.TWITTER_CONSUMER_SECRET = 'secret';
+    process.env.TWITTER_ACCESS_TOKEN_KEY = 'token';
+    process.env.TWITTER_ACCESS_TOKEN_SECRET = 'token-secret';
+    process.env.LINK_SHORTENER_TOKEN = 'shortener-token';
+    const fetch = jest.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({ slug: 'short1', url: 'https://example.test/report', project: 'bot' }),
+    });
+    mockTwitterClient.v2.tweet.mockResolvedValue({ data: {} });
+    const { uploadThreadTwitter } = require('../../src/services/Twitter');
+
+    await uploadThreadTwitter([
+      { status: 'Report: https://example.test/report.' },
+      { status: 'Details: https://example.test/report' },
+    ]);
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(mockTwitterClient.v2.tweet.mock.calls).toEqual([
+      [{ text: 'Report: https://go.vost.pt/short1.', media: undefined }],
+      [{ text: 'Details: https://go.vost.pt/short1', media: undefined }],
+    ]);
+  });
+
+  test('Twitter dry runs keep the original URL and do not call the shortener', async () => {
+    jest.resetModules();
+    process.env.PUBLISH_MODE = 'dry-run';
+    process.env.LINK_SHORTENER_TOKEN = 'shortener-token';
+    const record = jest.spyOn(require('../../src/helpers/publicationLog'), 'recordPublication')
+      .mockResolvedValue({});
+    const fetch = jest.spyOn(global, 'fetch');
+    const { uploadThreadTwitter } = require('../../src/services/Twitter');
+    const status = 'Report: https://example.test/report';
+
+    await uploadThreadTwitter([{ status }]);
+
+    expect(record).toHaveBeenCalledWith('twitter', expect.objectContaining({ text: status }));
+    expect(fetch).not.toHaveBeenCalled();
+    expect(mockTwitterClient.v2.tweet).not.toHaveBeenCalled();
+  });
+
+  test('Twitter without credentials keeps the no-op publisher and skips shortening', async () => {
+    jest.resetModules();
+    delete process.env.TWITTER_CONSUMER_KEY;
+    process.env.LINK_SHORTENER_TOKEN = 'shortener-token';
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const fetch = jest.spyOn(global, 'fetch');
+    const { uploadThreadTwitter } = require('../../src/services/Twitter');
+
+    await expect(uploadThreadTwitter([{ status: 'https://example.test/report' }]))
+      .resolves.toBeUndefined();
+
+    expect(fetch).not.toHaveBeenCalled();
+    expect(mockTwitterClient.v2.tweet).not.toHaveBeenCalled();
   });
 
   test('Twitter rejects API responses containing publication errors', async () => {

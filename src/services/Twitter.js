@@ -2,6 +2,7 @@ const { TwitterApi } = require('twitter-api-v2');
 const FileType = require('file-type');
 const { getFileContent } = require('../helpers');
 const { isDryRun, skipSocialPost, recordPublication } = require('../helpers/publicationLog');
+const { shortenLinksInText } = require('../helpers/linkShortener');
 const { twitterKeys } = require('../../config/twitter');
 
 const clients = new Map();
@@ -148,9 +149,12 @@ const uploadThreadTwitter = async (tweetSeq, _tweetId = '', reference = 'main') 
   }
 
   const clientTwitter = resolveClient(reference);
+  const linkCache = new Map();
 
-  for (let i = 0; i < tweetSeq.length; i += 1) {
-    const tweetToSend = tweetSeq[i];
+  for (const tweetToSend of tweetSeq) {
+    const text = clientTwitter === disabledClient
+      ? tweetToSend.status
+      : await shortenLinksInText(tweetToSend.status, { cache: linkCache });
     const uploadedMedia = tweetToSend.media && tweetToSend.media.length > 0
       ? await Promise.all(tweetToSend.media.map(async (filedata) => {
         const fileContent = getFileContent(filedata);
@@ -162,7 +166,7 @@ const uploadThreadTwitter = async (tweetSeq, _tweetId = '', reference = 'main') 
       : [];
 
     const params = {
-      text: tweetToSend.status,
+      text,
       media: uploadedMedia.length > 0 ? { media_ids: uploadedMedia } : undefined,
     };
 

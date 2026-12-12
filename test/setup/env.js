@@ -28,3 +28,6 @@ prefixes.forEach((prefix) => {
     }
   });
 });
+
+// Shortener tests opt in with a dummy token and a mocked transport.
+delete process.env.LINK_SHORTENER_TOKEN;

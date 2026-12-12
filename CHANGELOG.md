@@ -22,6 +22,8 @@ Release numbers should follow [Semantic Versioning](https://semver.org/).
   `ERRORS_CHANNEL_ID`.
 - Read-only, explicitly enabled live connectivity checks for configured social
   services.
+- Optional `go.vost.pt` shortening for HTTP(S) URLs in Twitter/X post text, with
+  the original URL preserved when shortening is unavailable.
 - Offline startup, adapter, service, command, webhook, and end-to-end workflow
   test coverage.
 - English and Portuguese guides for testing, shadow mode, and workflow
