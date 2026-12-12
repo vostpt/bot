@@ -43,6 +43,25 @@ npm run commands:deploy
 The Discord application needs the Message Content intent enabled for triggers
 and the remaining prefix commands. Corona is excluded from slash registration.
 
+## Chat, agents, and telemetry
+
+- To enable `!chat <question>`, set `LLM_CHAT_ENABLED=true` and provide an
+  OpenRouter key and model identifier in `LLM_API_KEY` and `LLM_MODEL`.
+  Questions are sent to the provider.
+- `LLM_ALLOWED_CHANNELS` takes comma-separated channel IDs and applies to
+  chat and agent commands. Leave it empty to allow all channels.
+- To enable `!agent` and `!agents`, apply the migrations to the bot's
+  database, configure OpenRouter, and set `AGENTS_ENABLED=true`. Run
+  `!agent --help` for scheduling options and `!agents` for the guild's agent
+  list. Answers are sent to the channel where the agent was created and as
+  a direct message to its creator.
+- `LLM_CHAT_ONLY=true` enables chat and suspends the other commands, message
+  triggers, the bot's routine jobs, and the Copernicus webhook. Agents remain
+  available when `AGENTS_ENABLED=true`. Set `LLM_CHAT_LOCAL_INPUT=true` to
+  enter questions in the terminal after the bot connects to Discord.
+- To export telemetry, set `OTEL_ENABLED=true` and configure
+  `OTEL_EXPORTER_OTLP_ENDPOINT` and the protocol for your collector.
+
 ## Preview posts safely
 
 To fetch current upstream data and print the publications that would be made,
