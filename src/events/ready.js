@@ -90,7 +90,9 @@ const ready = async (client) => {
   // eslint-disable-next-line no-console
   console.log(`READY :: Bot started @ ${currentDate}`);
 
-  await announceReady(client);
+  if (process.env.DISCORD_STARTUP_MESSAGE_ENABLED === 'true') {
+    await announceReady(client);
+  }
   await restoreAgents(client);
 };
 

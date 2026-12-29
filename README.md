@@ -59,6 +59,8 @@ COOLDOWN=
 # The channels to where messages should be sent
 #
 MAIN_CHANNEL_ID=
+# Opcional: definir como true para publicar «Estou aqui» no arranque.
+DISCORD_STARTUP_MESSAGE_ENABLED=false
 EARTHQUAKES_CHANNEL_ID=
 FIRES_CHANNEL_ID=
 WARNINGS_CHANNEL_ID=
